@@ -1,6 +1,7 @@
 package com.example.Spring_RFID_Attendece.service;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -42,6 +43,9 @@ public class AttendanceService {
     @Autowired
     private TimetableRepository timetableRepository;
 
+    @Autowired
+    private NotificationService notificationService;
+
     @Value("${default.subject.id}")
     private Long defaultSubjectId;
 
@@ -72,8 +76,14 @@ public class AttendanceService {
         attendance.setSubject(subject);
         attendance.setDate(today);
         attendance.setStatus(Attendance.Status.PRESENT);
+        attendance.setTimeMarked(java.time.LocalDateTime.now());
 
         attendanceRepository.save(attendance);
+
+        // Check for low attendance and create notification
+        double attendancePercentage = getAttendancePercentage(student.getId());
+        notificationService.checkAndCreateLowAttendanceNotifications(student, attendancePercentage);
+
         return "Attendance marked successfully for " + student.getName();
     }
 
@@ -117,6 +127,31 @@ public class AttendanceService {
 
     public List<Attendance> getAllAttendance() {
         return attendanceRepository.findAll();
+    }
+
+    public Attendance save(Attendance attendance) {
+        return attendanceRepository.save(attendance);
+    }
+
+    public java.util.Optional<Subject> getSubjectById(Long subjectId) {
+        return subjectRepository.findById(subjectId);
+    }
+
+    public List<Attendance> searchAttendance(Long studentId, String from, String to) {
+        List<Attendance> all = attendanceRepository.findAll();
+        java.util.stream.Stream<Attendance> stream = all.stream();
+        if (studentId != null) {
+            stream = stream.filter(a -> a.getStudent().getId().equals(studentId));
+        }
+        if (from != null && !from.isEmpty()) {
+            LocalDate fromDate = LocalDate.parse(from);
+            stream = stream.filter(a -> !a.getDate().isBefore(fromDate));
+        }
+        if (to != null && !to.isEmpty()) {
+            LocalDate toDate = LocalDate.parse(to);
+            stream = stream.filter(a -> !a.getDate().isAfter(toDate));
+        }
+        return stream.toList();
     }
 
     // New method to get attendance percentage per subject for a student
@@ -211,5 +246,26 @@ public class AttendanceService {
 
         document.close();
         return baos.toByteArray();
+    }
+
+    // Generate CSV report for a student
+    public byte[] generateAttendanceReportCsv(String rfidNumber) throws Exception {
+        Optional<Student> studentOpt = studentRepository.findByRfidNumber(rfidNumber);
+        if (studentOpt.isEmpty()) {
+            throw new Exception("Student not found with RFID: " + rfidNumber);
+        }
+        Student student = studentOpt.get();
+        Long studentId = student.getId();
+
+        List<Attendance> records = getAttendanceByStudentId(studentId);
+        StringBuilder sb = new StringBuilder();
+        sb.append("Date,Subject,Status\n");
+        for (Attendance a : records) {
+            sb.append(a.getDate()).append(',')
+              .append(a.getSubject().getSubjectName()).append(',')
+              .append(a.getStatus().name()).append(',')
+              .append(a.getTimeMarked()).append('\n');
+        }
+        return sb.toString().getBytes(StandardCharsets.UTF_8);
     }
 }

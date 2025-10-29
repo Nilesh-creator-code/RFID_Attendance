@@ -1,6 +1,7 @@
 package com.example.Spring_RFID_Attendece.entity;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -37,6 +38,9 @@ public class Attendance {
     @Column(nullable = false)
     private Status status;
 
+    @Column(name = "time_marked", nullable = false)
+    private LocalDateTime timeMarked;
+
     public enum Status {
         PRESENT, ABSENT
     }
@@ -72,5 +76,13 @@ public class Attendance {
 
     public void setStatus(Status status) {
         this.status = status;
+    }
+
+    public LocalDateTime getTimeMarked() {
+        return this.timeMarked;
+    }
+
+    public void setTimeMarked(LocalDateTime timeMarked) {
+        this.timeMarked = timeMarked;
     }
 }

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Teacher Dashboard</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<h2>Teacher Dashboard</h2>
+<nav>
+    <a th:href="@{/}">Home</a> |
+    <a th:href="@{/students}">Manage Students</a> |
+    <a th:href="@{/add-student}">Add Student</a> |
+    <a th:href="@{/report}">Reports</a> |
+    <a th:href="@{/logout}">Logout</a>
+</nav>
+
+<section>
+    <h3>Student Management</h3>
+    <ul>
+        <li><a th:href="@{/students}">View All Students</a></li>
+        <li><a th:href="@{/add-student}">Add New Student</a></li>
+    </ul>
+</section>
+
+<section>
+    <h3>Attendance Tools</h3>
+    <ul>
+        <li>Use Postman: POST /api/attendance/mark with {"rfid":"RFID12345"}</li>
+        <li>Manual Attendance: POST /api/attendance/manual</li>
+        <li>Search Attendance: GET /api/attendance/search</li>
+        <li>Download Reports: GET /api/attendance/download-pdf?rfid=...</li>
+        <li>Download CSV: GET /api/attendance/download-csv?rfid=...</li>
+    </ul>
+</section>
+
+<section>
+    <h3>Reports</h3>
+    <ul>
+        <li><a th:href="@{/report}">Generate Attendance Reports</a></li>
+    </ul>
+</section>
+</body>
+</html>
+
+

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Notifications</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<h2>Your Notifications</h2>
+<nav>
+    <a th:href="@{/student/dashboard}">Dashboard</a> |
+    <a th:href="@{/logout}">Logout</a>
+</nav>
+
+<div th:if="${notifications.isEmpty()}">
+    <p>No notifications at this time.</p>
+</div>
+
+<div th:if="${!notifications.isEmpty()}">
+    <ul>
+        <li th:each="notification : ${notifications}">
+            <div th:if="${notification.isRead}" class="read-notification">
+                <p><strong th:text="${notification.message}"></strong></p>
+                <small th:text="${#temporals.format(notification.createdAt, 'yyyy-MM-dd HH:mm')}"></small>
+            </div>
+            <div th:if="${!notification.isRead}" class="unread-notification">
+                <p><strong th:text="${notification.message}"></strong></p>
+                <small th:text="${#temporals.format(notification.createdAt, 'yyyy-MM-dd HH:mm')}"></small>
+                <form th:action="@{'/student/notifications/' + ${notification.id} + '/read'}" method="post" style="display:inline;">
+                    <button type="submit">Mark as Read</button>
+                </form>
+            </div>
+        </li>
+    </ul>
+</div>
+</body>
+</html>

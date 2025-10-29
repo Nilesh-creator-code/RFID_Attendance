@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Profile</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<h2>My Profile</h2>
+<nav>
+    <a th:href="@{/student/dashboard}">Dashboard</a> |
+    <a th:href="@{/logout}">Logout</a>
+</nav>
+
+<form th:action="@{/student/profile}" method="post">
+    <label>Name</label>
+    <input type="text" name="name" th:value="${student.name}" required />
+    <label>Email</label>
+    <input type="email" name="email" th:value="${student.email}" required />
+    <label>Roll Number</label>
+    <input type="text" th:value="${student.rollNumber}" disabled />
+    <label>RFID</label>
+    <input type="text" th:value="${student.rfidNumber}" disabled />
+    <button type="submit">Save</button>
+    </form>
+</body>
+</html>
+
+

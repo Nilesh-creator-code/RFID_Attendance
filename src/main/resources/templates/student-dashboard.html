@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Dashboard</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<h2>Student Dashboard</h2>
+<nav>
+    <a th:href="@{/}">Home</a> |
+    <a th:href="@{/student/profile}">Profile</a> |
+    <a th:href="@{/student/notifications}">Notifications</a> |
+    <a th:href="@{/logout}">Logout</a>
+</nav>
+
+<p>Welcome. View your attendance from the menu or ask your teacher for RFID scan.</p>
+
+<h3>Quick Actions</h3>
+<ul>
+    <li><a th:href="@{/student/profile}">Update Profile</a></li>
+    <li><a th:href="@{/student/notifications}">View Notifications</a></li>
+    <li><a th:href="@{/attendance-summary?rfid=RFID12345}">View Attendance Summary</a></li>
+</ul>
+</body>
+</html>
+
+

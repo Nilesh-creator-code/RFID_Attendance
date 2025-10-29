@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.example.Spring_RFID_Attendece.entity.Attendance;
 import com.example.Spring_RFID_Attendece.service.AttendanceService;
@@ -31,17 +32,73 @@ public class AttendanceController {
 
     @PostMapping("/mark")
     public ResponseEntity<Map<String, String>> markAttendance(@RequestBody Map<String, Object> request) {
-        String rfidNumber = (String) request.get("rfidNumber");
-        Long subjectId = Long.valueOf(request.get("subjectId").toString());
-
-        String result = attendanceService.markAttendance(rfidNumber, subjectId);
+        // Accept either {"rfid":"..."} or {"rfidNumber":"...", "subjectId":1}
+        String rfid = (String) request.getOrDefault("rfid", request.get("rfidNumber"));
+        Object subjectIdObj = request.get("subjectId");
+        String result;
+        if (subjectIdObj != null) {
+            Long subjectId = Long.valueOf(subjectIdObj.toString());
+            result = attendanceService.markAttendance(rfid, subjectId);
+        } else {
+            result = attendanceService.markAttendanceByRfid(rfid);
+        }
         return ResponseEntity.ok(Map.of("message", result));
+    }
+
+    // Manual attendance update (teacher only)
+    @PreAuthorize("hasRole('TEACHER')")
+    @PostMapping("/manual")
+    public ResponseEntity<Map<String, String>> manualUpdate(@RequestBody Map<String, Object> request) {
+        Long studentId = Long.valueOf(request.get("studentId").toString());
+        Long subjectId = Long.valueOf(request.get("subjectId").toString());
+        String dateStr = (String) request.get("date"); // yyyy-MM-dd
+        String statusStr = (String) request.get("status"); // PRESENT or ABSENT
+
+        var studentOpt = studentService.getStudentById(studentId);
+        if (studentOpt.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid studentId"));
+        }
+        java.time.LocalDate date = java.time.LocalDate.parse(dateStr);
+        var subjectOpt = attendanceService.getSubjectById(subjectId);
+        if (subjectOpt.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid subjectId"));
+        }
+
+        // Save/update
+        var existing = attendanceService
+            .getAttendanceByStudentId(studentId)
+            .stream()
+            .filter(a -> a.getSubject().getId().equals(subjectId) && a.getDate().equals(date))
+            .findFirst();
+
+        com.example.Spring_RFID_Attendece.entity.Attendance record = existing.orElseGet(() -> {
+            var a = new com.example.Spring_RFID_Attendece.entity.Attendance();
+            a.setStudent(studentOpt.get());
+            a.setSubject(subjectOpt.get());
+            a.setDate(date);
+            return a;
+        });
+        record.setStatus("PRESENT".equalsIgnoreCase(statusStr)
+            ? com.example.Spring_RFID_Attendece.entity.Attendance.Status.PRESENT
+            : com.example.Spring_RFID_Attendece.entity.Attendance.Status.ABSENT);
+        attendanceService.save(record);
+        return ResponseEntity.ok(Map.of("message", "Manual attendance updated"));
     }
 
     @GetMapping("/student/{id}")
     public ResponseEntity<List<Attendance>> getAttendanceByStudent(@PathVariable Long id) {
         List<Attendance> attendance = attendanceService.getAttendanceByStudentId(id);
         return ResponseEntity.ok(attendance);
+    }
+
+    // Filter attendance by student and/or date range (teacher)
+    @PreAuthorize("hasRole('TEACHER')")
+    @GetMapping("/search")
+    public ResponseEntity<List<Attendance>> search(
+            @RequestParam(required = false) Long studentId,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        return ResponseEntity.ok(attendanceService.searchAttendance(studentId, from, to));
     }
 
     @GetMapping("/percentage/{id}")
@@ -112,6 +169,22 @@ public class AttendanceController {
             return ResponseEntity.ok()
                     .headers(headers)
                     .body(pdfContent);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    // Endpoint to download attendance report as CSV
+    @GetMapping("/download-csv")
+    public ResponseEntity<byte[]> downloadAttendanceReportCsv(@RequestParam("rfid") String rfid) {
+        try {
+            byte[] content = attendanceService.generateAttendanceReportCsv(rfid);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.parseMediaType("text/csv"));
+            headers.setContentDispositionFormData("attachment", "attendance_report.csv");
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .body(content);
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
         }
