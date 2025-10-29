@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Attendance Summary</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f4f8;
+            margin: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            padding: 20px 25px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .icon {
+            width: 48px;
+            height: 48px;
+            background-color: #e6e9f7;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #3f51b5;
+            font-weight: bold;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        .card-content {
+            flex-grow: 1;
+        }
+        .card-title {
+            font-weight: 700;
+            font-size: 22px;
+            margin: 0;
+        }
+        .card-subtitle {
+            font-size: 16px;
+            color: #4a4a4a;
+            margin: 4px 0 0 0;
+        }
+        .arrow-icon {
+            width: 24px;
+            height: 24px;
+            fill: #999;
+            flex-shrink: 0;
+        }
+        .card-arrow {
+            margin-left: auto;
+        }
+        .attendance-list {
+            background-color: #fff9e6;
+            border-radius: 12px;
+            padding: 20px 25px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+        .attendance-header {
+            font-weight: 700;
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #b8860b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .attendance-header .arrow-icon {
+            width: 20px;
+            height: 20px;
+            fill: #b8860b;
+            cursor: pointer;
+        }
+        .subject-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0e6b8;
+            align-items: center;
+        }
+        .subject-row:last-child {
+            border-bottom: none;
+        }
+        .subject-name {
+            color: #4a4a4a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+        }
+        .subject-bullet {
+            width: 10px;
+            height: 10px;
+            background-color: #3f51b5;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .subject-percentage {
+            font-weight: 700;
+            color: #4a4a4a;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <h2>Attendance Summary</h2>
+
+    <div th:if="${errorMessage != null}">
+        <p style="color: red;" th:text="${errorMessage}"></p>
+    </div>
+
+    <div th:if="${errorMessage == null}">
+        <div class="card">
+            <div class="icon" th:utext="${totalLecturesIcon}">&#9998;</div>
+            <div class="card-content">
+                <p class="card-title" th:text="${totalLecturesAttended}">150</p>
+                <p class="card-subtitle">Total lectures attended</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="icon" th:utext="${totalSubjectsIcon}">&#128218;</div>
+            <div class="card-content">
+                <p class="card-title" th:text="${totalSubjects}">19</p>
+                <p class="card-subtitle">Total subjects</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="icon" th:utext="${totalDaysIcon}">&#128197;</div>
+            <div class="card-content">
+                <p class="card-title" th:text="${totalDaysOfCollege}">61</p>
+                <p class="card-subtitle">Total days of college</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="icon" th:utext="${totalNotesIcon}">&#128221;</div>
+            <div class="card-content">
+                <p class="card-title" th:text="${totalNotesDownloaded}">0/0</p>
+                <p class="card-subtitle">Total notes downloaded</p>
+            </div>
+            <div class="card-arrow">
+                <svg class="arrow-icon" viewBox="0 0 24 24">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="attendance-list">
+            <div class="attendance-header">
+                <span th:text="${#numbers.formatDecimal(overallAttendancePercentage, 0, 'POINT')} + '%' + ' Overall Attendance'">79% Overall Attendance</span>
+                <svg class="arrow-icon" viewBox="0 0 24 24">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div th:each="subject : ${attendancePerSubject}">
+                <div class="subject-row">
+                    <span class="subject-name">
+                        <span class="subject-bullet"></span>
+                        <span th:text="${subject.subjectName}">Advanced Java</span>
+                    </span>
+                    <span class="subject-percentage" th:text="${#numbers.formatDecimal(subject.attendancePercentage, 0, 'POINT')} + '%'">81%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
